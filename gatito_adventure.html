@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gatito Adventure</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: #0a0a1a; overflow: hidden; font-family: 'Segoe UI', sans-serif; }
+#c { display: block; width: 100vw; height: 100vh; }
+#hud {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  pointer-events: none; user-select: none;
+}
+#topbar {
+  position: absolute; top: 16px; left: 16px; right: 16px;
+  display: flex; align-items: center; gap: 16px;
+}
+.hud-panel {
+  background: rgba(0,0,0,0.55); border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 10px; padding: 8px 14px; color: #fff; font-size: 13px;
+}
+#hp-bar-wrap { display: flex; align-items: center; gap: 8px; }
+#hp-label { font-size: 20px; }
+#hp-bar { width: 120px; height: 10px; background: #333; border-radius: 5px; overflow: hidden; }
+#hp-fill { height: 100%; width: 100%; background: #e74c3c; border-radius: 5px; transition: width 0.3s; }
+#energy-bar { width: 80px; height: 10px; background: #333; border-radius: 5px; overflow: hidden; }
+#energy-fill { height: 100%; width: 100%; background: #3498db; border-radius: 5px; transition: width 0.3s; }
+#score-panel { margin-left: auto; font-size: 15px; font-weight: 600; color: #f1c40f; }
+#coins-panel { font-size: 14px; color: #f39c12; }
+#world-panel { font-size: 13px; color: #9b59b6; font-weight: 600; letter-spacing: 1px; }
+#controls-hint {
+  position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;
+}
+.key-hint {
+  background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 6px; padding: 4px 10px; color: #ccc; font-size: 12px;
+}
+.key-hint span { color: #fff; font-weight: 600; }
+#msg {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+  color: #fff; font-size: 28px; font-weight: 700; text-align: center;
+  text-shadow: 0 2px 12px rgba(0,0,0,0.8); pointer-events: none;
+  opacity: 0; transition: opacity 0.4s;
+}
+#skill-panel {
+  position: absolute; bottom: 60px; right: 16px;
+  display: flex; flex-direction: column; gap: 6px; align-items: flex-end;
+}
+.skill-icon {
+  background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 8px; padding: 6px 10px; color: #fff; font-size: 12px;
+  display: flex; align-items: center; gap: 6px;
+}
+.skill-icon .si { font-size: 18px; }
+.skill-locked { opacity: 0.35; }
+#minimap {
+  position: absolute; bottom: 16px; right: 16px;
+  width: 100px; height: 100px;
+  background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 8px; overflow: hidden;
+}
+#minimap canvas { width: 100%; height: 100%; }
+#screen-overlay {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  background: rgba(0,0,0,0.85); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; color: #fff; z-index: 100;
+  pointer-events: all;
+}
+#screen-overlay h1 { font-size: 48px; font-weight: 800; color: #f1c40f; text-shadow: 0 0 20px rgba(241,196,15,0.4); margin-bottom: 8px; }
+#screen-overlay p { font-size: 16px; color: #aaa; margin-bottom: 32px; max-width: 420px; text-align: center; }
+#screen-overlay button {
+  background: #9b59b6; border: none; color: #fff; font-size: 18px; font-weight: 700;
+  padding: 14px 48px; border-radius: 50px; cursor: pointer; transition: background 0.2s, transform 0.1s;
+  margin: 6px;
+}
+#screen-overlay button:hover { background: #8e44ad; transform: scale(1.04); }
+#screen-overlay button.sec { background: #2c3e50; font-size: 14px; padding: 10px 32px; }
+#screen-overlay button.sec:hover { background: #34495e; }
+.world-badge {
+  display: inline-block; padding: 4px 16px; border-radius: 50px; font-size: 13px;
+  font-weight: 700; margin-bottom: 20px; letter-spacing: 1px;
+}
+#dmg-flash {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  background: rgba(231,76,60,0.35); pointer-events: none; opacity: 0; transition: opacity 0.15s;
+}
+#jump-indicator {
+  position: absolute; top: 50%; left: 16px; transform: translateY(-50%);
+  display: flex; flex-direction: column; gap: 4px;
+}
+.jump-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: rgba(255,255,255,0.3); border: 1px solid rgba(255,255,255,0.5);
+}
+.jump-dot.active { background: #3498db; }
+#powerup-display {
+  position: absolute; top: 70px; left: 16px;
+  display: flex; gap: 8px;
+}
+.pu-badge {
+  background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 8px; padding: 5px 10px; color: #fff; font-size: 12px;
+  display: flex; align-items: center; gap: 5px;
+}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+  <div id="topbar">
+    <div class="hud-panel" id="hp-bar-wrap">
+      <span id="hp-label">🐱</span>
+      <div>
+        <div style="font-size:11px;color:#aaa;margin-bottom:3px">VIDA</div>
+        <div id="hp-bar"><div id="hp-fill"></div></div>
+      </div>
+    </div>
+    <div class="hud-panel">
+      <div style="font-size:11px;color:#aaa;margin-bottom:3px">ENERGÍA</div>
+      <div id="energy-bar"><div id="energy-fill"></div></div>
+    </div>
+    <div class="hud-panel" id="world-panel">🌍 BOSQUE ENCANTADO</div>
+    <div class="hud-panel" id="coins-panel">🪙 0</div>
+    <div class="hud-panel" id="score-panel">✨ 0</div>
+  </div>
+  <div id="jump-indicator">
+    <div class="jump-dot active" id="jd1"></div>
+    <div class="jump-dot active" id="jd2"></div>
+  </div>
+  <div id="powerup-display"></div>
+  <div id="skill-panel">
+    <div class="skill-icon"><span class="si">🐾</span><span>Zarpazo [J]</span></div>
+    <div class="skill-icon"><span class="si">💨</span><span>Embestida [K]</span></div>
+    <div class="skill-icon skill-locked" id="skill3"><span class="si">⚡</span><span>Especial [L]</span></div>
+  </div>
+  <div id="controls-hint">
+    <div class="key-hint"><span>WASD</span> mover</div>
+    <div class="key-hint"><span>Espacio</span> saltar</div>
+    <div class="key-hint"><span>Shift</span> sprint</div>
+    <div class="key-hint"><span>Ctrl</span> agacharse</div>
+    <div class="key-hint"><span>J</span> zarpazo</div>
+    <div class="key-hint"><span>K</span> embestida</div>
+    <div class="key-hint"><span>Mouse</span> cámara</div>
+  </div>
+  <div id="msg"></div>
+  <div id="dmg-flash"></div>
+  <div id="minimap"><canvas id="mmc" width="100" height="100"></canvas></div>
+</div>
+<div id="screen-overlay">
+  <div class="world-badge" style="background:#2d5a27;color:#a8e063">🌿 MUNDO 1</div>
+  <h1>Gatito Adventure</h1>
+  <p>¡Explora, salta, pelea y desbloquea habilidades en esta épica aventura felina!</p>
+  <button onclick="startGame()">▶ JUGAR</button>
+  <button class="sec" onclick="showCustomize()">🎨 Personalizar Gatito</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.setClearColor(0x1a0a2e);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x1a0a2e, 30, 120);
+
+const camera = new THREE.PerspectiveCamera(65, window.innerWidth/window.innerHeight, 0.1, 300);
+
+const clock = new THREE.Clock();
+
+const GS = {
+  hp: 100, maxHp: 100,
+  energy: 100, maxEnergy: 100,
+  coins: 0, score: 0,
+  jumpsLeft: 2, onGround: false,
+  crouching: false, sprinting: false,
+  attacking: false, attackTimer: 0,
+  dashTimer: 0, dashCooldown: 0,
+  powerups: [],
+  world: 0,
+  worldNames: ['🌿 Bosque Encantado','🏙️ Ciudad de Tejados','🔬 Laboratorio','🏰 Castillo','⚡ Mundo Final'],
+  worldColors: [0x1a3a12, 0x1a1a2e, 0x0d1f2d, 0x2d1b00, 0x0a0a0a],
+  catColor: 0xff8c42,
+  skinIdx: 0,
+  checkpoints: [],
+  lastCheckpoint: new THREE.Vector3(0,2,0),
+  enemies: [],
+  platforms: [],
+  collectibles: [],
+  particles: [],
+  effects: [],
+  running: false,
+};
+
+const SKINS = [
+  { color: 0xff8c42, name: 'Naranja' },
+  { color: 0x888888, name: 'Gris' },
+  { color: 0xffffff, name: 'Blanco' },
+  { color: 0x2c2c2c, name: 'Negro' },
+  { color: 0xff69b4, name: 'Rosa' },
+  { color: 0x8b4513, name: 'Marrón' },
+];
+
+const keys = {};
+let mouseX = 0, mouseY = 0, camYaw = 0, camPitch = 0.3;
+let isPointerLocked = false;
+
+canvas.addEventListener('click', () => {
+  if (GS.running) canvas.requestPointerLock();
+});
+document.addEventListener('pointerlockchange', () => {
+  isPointerLocked = document.pointerLockElement === canvas;
+});
+document.addEventListener('mousemove', e => {
+  if (!isPointerLocked) return;
+  camYaw -= e.movementX * 0.003;
+  camPitch = Math.max(-0.4, Math.min(0.8, camPitch + e.movementY * 0.003));
+});
+document.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (!GS.running) return;
+  if (e.code === 'Space') { e.preventDefault(); handleJump(); }
+  if (e.code === 'KeyJ') startAttack('zarpazo');
+  if (e.code === 'KeyK') startDash();
+  if (e.code === 'KeyL') startSpecial();
+});
+document.addEventListener('keyup', e => { keys[e.code] = false; });
+
+const velocity = new THREE.Vector3();
+const catGroup = new THREE.Group();
+let catMesh, catTailMesh, catEar1, catEar2, catEyes = [], catWhiskers = [];
+
+function buildCat() {
+  catGroup.children.forEach(c => catGroup.remove(c));
+  const mat = new THREE.MeshStandardMaterial({ color: GS.catColor, roughness: 0.7 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.8 });
+  const eyeMat = new THREE.MeshStandardMaterial({ color: 0x00ffcc, emissive: 0x00ffcc, emissiveIntensity: 0.3 });
+  const noseMat = new THREE.MeshStandardMaterial({ color: 0xff9999 });
+
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.6,0.5,0.9), mat);
+  body.position.y = 0.25; body.castShadow = true; catGroup.add(body);
+
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.55,0.5,0.5), mat);
+  head.position.set(0,0.7,0.35); head.castShadow = true; catGroup.add(head);
+
+  const e1 = new THREE.Mesh(new THREE.SphereGeometry(0.06,8,8), eyeMat);
+  const e2 = e1.clone();
+  e1.position.set(-0.14,0.75,0.61); e2.position.set(0.14,0.75,0.61);
+  catGroup.add(e1); catGroup.add(e2); catEyes = [e1,e2];
+
+  const nose = new THREE.Mesh(new THREE.BoxGeometry(0.06,0.04,0.02), noseMat);
+  nose.position.set(0,0.67,0.61); catGroup.add(nose);
+
+  const ear1 = new THREE.Mesh(new THREE.ConeGeometry(0.1,0.2,4), mat);
+  const ear2 = ear1.clone();
+  ear1.position.set(-0.17,1.0,0.35); ear2.position.set(0.17,1.0,0.35);
+  catGroup.add(ear1); catGroup.add(ear2); catEar1=ear1; catEar2=ear2;
+
+  const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.07,0.7,8), mat);
+  tail.position.set(0,0.35,-0.5); tail.rotation.x = -0.8;
+  catGroup.add(tail); catMesh = tail;
+
+  const legGeo = new THREE.BoxGeometry(0.15,0.35,0.15);
+  [[-0.2,0,0.25],[0.2,0,0.25],[-0.2,0,-0.25],[0.2,0,-0.25]].forEach(pos => {
+    const leg = new THREE.Mesh(legGeo, mat);
+    leg.position.set(pos[0],-0.1,pos[2]); leg.castShadow = true;
+    catGroup.add(leg);
+  });
+
+  catGroup.castShadow = true;
+  scene.add(catGroup);
+}
+
+function buildWorld(worldIdx) {
+  while(scene.children.length > 0) scene.remove(scene.children[0]);
+  GS.enemies = []; GS.platforms = []; GS.collectibles = []; GS.particles = []; GS.effects = [];
+
+  const colors = [
+    { sky: 0x1a3a12, ground: 0x2d5a1b, plat: 0x3d7a2b, accent: 0x8bc34a },
+    { sky: 0x1a1a2e, ground: 0x2c2c54, plat: 0x4a4a8a, accent: 0x00d2ff },
+    { sky: 0x0d1f2d, ground: 0x1a3a4a, plat: 0x0a4a6a, accent: 0x00ffff },
+    { sky: 0x2d1b00, ground: 0x4a2800, plat: 0x6a3800, accent: 0xffa500 },
+    { sky: 0x050510, ground: 0x111122, plat: 0x220033, accent: 0xff00ff },
+  ];
+  const wc = colors[worldIdx % colors.length];
+
+  renderer.setClearColor(wc.sky);
+  scene.fog = new THREE.Fog(wc.sky, 30, 120);
+
+  const ambLight = new THREE.AmbientLight(0xffffff, 0.4);
+  scene.add(ambLight);
+  const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+  dirLight.position.set(15, 30, 10);
+  dirLight.castShadow = true;
+  dirLight.shadow.mapSize.width = 2048;
+  dirLight.shadow.mapSize.height = 2048;
+  dirLight.shadow.camera.near = 0.5;
+  dirLight.shadow.camera.far = 200;
+  dirLight.shadow.camera.left = -60;
+  dirLight.shadow.camera.right = 60;
+  dirLight.shadow.camera.top = 60;
+  dirLight.shadow.camera.bottom = -60;
+  scene.add(dirLight);
+
+  const pointLight = new THREE.PointLight(wc.accent, 1.5, 40);
+  pointLight.position.set(0, 10, 0);
+  scene.add(pointLight);
+
+  const groundGeo = new THREE.BoxGeometry(120, 1, 120);
+  const groundMat = new THREE.MeshStandardMaterial({ color: wc.ground, roughness: 0.9 });
+  const ground = new THREE.Mesh(groundGeo, groundMat);
+  ground.position.y = -0.5;
+  ground.receiveShadow = true;
+  scene.add(ground);
+  GS.platforms.push({ mesh: ground, box: new THREE.Box3().setFromObject(ground) });
+
+  const platMat = new THREE.MeshStandardMaterial({ color: wc.plat, roughness: 0.6 });
+  const accMat = new THREE.MeshStandardMaterial({ color: wc.accent, roughness: 0.4 });
+
+  const platDefs = [
+    [3,1.5,3, 3,0.4,3], [-5,3,0, 3,0.4,3], [2,5,-4, 3,0.4,3],
+    [8,2,6, 4,0.4,4], [-8,4,5, 3,0.4,3], [0,6,-8, 4,0.4,4],
+    [12,3,-3, 3,0.4,3], [-12,5,0, 3,0.4,3], [6,7,4, 3,0.4,3],
+    [-4,8,-6, 3,0.4,3], [0,9,8, 4,0.4,2], [15,4,0, 3,0.4,3],
+    [-15,6,-4, 3,0.4,3], [10,8,-8, 3,0.4,3], [-10,9,6, 3,0.4,3],
+    [0,11,0, 5,0.4,5], [20,5,5, 3,0.4,3], [-18,7,-2, 3,0.4,3],
+    [5,12,-12, 3,0.4,3], [-5,13,10, 3,0.4,3],
+  ];
+  platDefs.forEach((p,i) => {
+    const isAccent = i % 5 === 0;
+    const plat = new THREE.Mesh(
+      new THREE.BoxGeometry(p[3],p[4],p[5]),
+      isAccent ? accMat : platMat
+    );
+    plat.position.set(p[0],p[1],p[2]);
+    plat.receiveShadow = true; plat.castShadow = true;
+    scene.add(plat);
+    const platObj = { mesh: plat, box: new THREE.Box3().setFromObject(plat), moving: i%4===0, moveDir: new THREE.Vector3(1,0,0), moveRange: 3, moveSpeed: 1.5, moveOffset: Math.random()*Math.PI*2 };
+    GS.platforms.push(platObj);
+  });
+
+  for (let i = 0; i < 18; i++) {
+    const isFish = i % 3 === 0;
+    const isGem = i % 5 === 0;
+    const geo = isFish ? new THREE.ConeGeometry(0.15,0.35,6) : isGem ? new THREE.OctahedronGeometry(0.2) : new THREE.TorusGeometry(0.15,0.05,8,12);
+    const col = isFish ? 0xffaa00 : isGem ? 0x00ccff : 0xffff00;
+    const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.2 }));
+    mesh.position.set(
+      (Math.random()-0.5)*30,
+      platDefs[i%platDefs.length][1] + 1.5,
+      (Math.random()-0.5)*30
+    );
+    mesh.castShadow = true;
+    scene.add(mesh);
+    GS.collectibles.push({ mesh, type: isFish?'fish':isGem?'gem':'coin', value: isFish?5:isGem?25:10, collected: false });
+  }
+
+  const enemyCount = 4 + worldIdx * 2;
+  for (let i = 0; i < enemyCount; i++) {
+    const isRobot = worldIdx >= 2;
+    const eMat = new THREE.MeshStandardMaterial({ color: isRobot ? 0x445566 : 0xcc4422, roughness: 0.6 });
+    const eGeo = new THREE.BoxGeometry(0.7, 0.7, 0.7);
+    const eMesh = new THREE.Mesh(eGeo, eMat);
+    eMesh.position.set(
+      (Math.random()-0.5)*25,
+      platDefs[i%platDefs.length][1] + 1,
+      (Math.random()-0.5)*25
+    );
+    eMesh.castShadow = true;
+    scene.add(eMesh);
+    const eyeGeo = new THREE.SphereGeometry(0.08,6,6);
+    const eyeMatE = new THREE.MeshStandardMaterial({ color: 0xff0000, emissive: 0xff0000, emissiveIntensity: 0.5 });
+    const eye1 = new THREE.Mesh(eyeGeo, eyeMatE);
+    const eye2 = eye1.clone();
+    eye1.position.set(-0.15,0.1,0.36); eye2.position.set(0.15,0.1,0.36);
+    eMesh.add(eye1); eMesh.add(eye2);
+    GS.enemies.push({
+      mesh: eMesh, hp: 30 + worldIdx*10, maxHp: 30+worldIdx*10,
+      speed: 1.5+worldIdx*0.5, patrol: true,
+      startPos: eMesh.position.clone(),
+      dir: new THREE.Vector3((Math.random()-0.5)*2,0,(Math.random()-0.5)*2).normalize(),
+      attackTimer: 0, alive: true, type: isRobot?'robot':'dog'
+    });
+  }
+
+  const goalGeo = new THREE.CylinderGeometry(0.5,0.5,3,16);
+  const goalMat = new THREE.MeshStandardMaterial({ color: wc.accent, emissive: wc.accent, emissiveIntensity: 0.4 });
+  const goal = new THREE.Mesh(goalGeo, goalMat);
+  goal.position.set(0, 14.5, 0);
+  scene.add(goal);
+  GS.goal = goal;
+
+  for (let i = 0; i < 3; i++) {
+    const cpGeo = new THREE.BoxGeometry(0.3,1.5,0.3);
+    const cpMat = new THREE.MeshStandardMaterial({ color: 0x00ff88, emissive: 0x00ff88, emissiveIntensity: 0.3 });
+    const cp = new THREE.Mesh(cpGeo, cpMat);
+    cp.position.set(
+      (i-1)*8, platDefs[i*6][1]+1.2, (i-1)*4
+    );
+    scene.add(cp);
+    GS.checkpoints.push({ mesh: cp, pos: cp.position.clone(), triggered: false });
+  }
+
+  buildCat();
+  catGroup.position.copy(GS.lastCheckpoint);
+  velocity.set(0,0,0);
+  scene.add(catGroup);
+
+  const worldNames = ['🌿 BOSQUE ENCANTADO','🏙️ CIUDAD DE TEJADOS','🔬 LABORATORIO','🏰 CASTILLO','⚡ MUNDO FINAL'];
+  document.getElementById('world-panel').textContent = worldNames[worldIdx%worldNames.length];
+}
+
+function handleJump() {
+  if (GS.jumpsLeft > 0) {
+    velocity.y = GS.jumpsLeft === 2 ? 12 : 9;
+    GS.jumpsLeft--;
+    GS.onGround = false;
+    updateJumpUI();
+    spawnParticles(catGroup.position.clone(), 0x88ddff, 8);
+    if (GS.jumpsLeft === 0) {
+      document.getElementById('jd2').classList.remove('active');
+    }
+  }
+}
+
+function startAttack(type) {
+  if (GS.attacking) return;
+  GS.attacking = true;
+  GS.attackTimer = 0.35;
+  spawnParticles(catGroup.position.clone().add(new THREE.Vector3(0,0.8,1)), 0xff8800, 12);
+  GS.enemies.forEach(en => {
+    if (!en.alive) return;
+    const dist = catGroup.position.distanceTo(en.mesh.position);
+    if (dist < 3.5) {
+      const dmg = type === 'zarpazo' ? 25 : 15;
+      en.hp -= dmg;
+      spawnParticles(en.mesh.position.clone(), 0xff2200, 10);
+      if (en.hp <= 0) killEnemy(en);
+      else {
+        en.mesh.position.add(catGroup.position.clone().sub(en.mesh.position).normalize().multiplyScalar(-1.5));
+      }
+      GS.score += dmg;
+    }
+  });
+  catGroup.rotation.y += 0.5;
+}
+
+function startDash() {
+  if (GS.dashCooldown > 0 || GS.energy < 20) return;
+  GS.dashTimer = 0.2;
+  GS.dashCooldown = 1.5;
+  GS.energy = Math.max(0, GS.energy - 20);
+  const dir = new THREE.Vector3(-Math.sin(camYaw), 0, -Math.cos(camYaw));
+  velocity.add(dir.multiplyScalar(18));
+  spawnParticles(catGroup.position.clone(), 0x3399ff, 15);
+  showMsg('💨 ¡Embestida!', 0.8);
+}
+
+function startSpecial() {
+  if (GS.score < 500 || GS.energy < 40) {
+    showMsg('⚡ Necesitas 500 pts y 40 energía', 1.5);
+    return;
+  }
+  GS.energy -= 40;
+  GS.enemies.forEach(en => {
+    if (!en.alive) return;
+    const dist = catGroup.position.distanceTo(en.mesh.position);
+    if (dist < 7) {
+      en.hp -= 50;
+      spawnParticles(en.mesh.position.clone(), 0xffff00, 20);
+      if (en.hp <= 0) killEnemy(en);
+    }
+  });
+  spawnParticles(catGroup.position.clone(), 0xff00ff, 30);
+  showMsg('⚡ ¡SÚPER ZARPAZO!', 1.5);
+  document.getElementById('skill3').classList.remove('skill-locked');
+}
+
+function killEnemy(en) {
+  en.alive = false;
+  scene.remove(en.mesh);
+  GS.score += 100;
+  GS.coins += 5;
+  spawnParticles(en.mesh.position.clone(), 0xffaa00, 20);
+  if (Math.random() < 0.4) spawnPowerup(en.mesh.position.clone());
+}
+
+function spawnPowerup(pos) {
+  const types = ['speed','jump','shield'];
+  const t = types[Math.floor(Math.random()*types.length)];
+  const colors = { speed: 0xffff00, jump: 0x00ffcc, shield: 0x4499ff };
+  const pu = new THREE.Mesh(
+    new THREE.DodecahedronGeometry(0.25),
+    new THREE.MeshStandardMaterial({ color: colors[t], emissive: colors[t], emissiveIntensity: 0.5 })
+  );
+  pu.position.copy(pos).add(new THREE.Vector3(0,1,0));
+  scene.add(pu);
+  GS.collectibles.push({ mesh: pu, type: 'powerup', ptype: t, collected: false });
+}
+
+function spawnParticles(pos, color, count) {
+  for (let i = 0; i < count; i++) {
+    const p = new THREE.Mesh(
+      new THREE.SphereGeometry(0.06, 4, 4),
+      new THREE.MeshBasicMaterial({ color })
+    );
+    p.position.copy(pos);
+    const v = new THREE.Vector3((Math.random()-0.5)*8, Math.random()*6+1, (Math.random()-0.5)*8);
+    scene.add(p);
+    GS.particles.push({ mesh: p, vel: v, life: 0.6+Math.random()*0.4 });
+  }
+}
+
+function showMsg(text, dur) {
+  const el = document.getElementById('msg');
+  el.textContent = text;
+  el.style.opacity = '1';
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.style.opacity = '0'; }, dur * 1000);
+}
+
+function updateHUD() {
+  document.getElementById('hp-fill').style.width = (GS.hp/GS.maxHp*100)+'%';
+  document.getElementById('hp-fill').style.background = GS.hp > 60 ? '#2ecc71' : GS.hp > 30 ? '#f39c12' : '#e74c3c';
+  document.getElementById('energy-fill').style.width = (GS.energy/GS.maxEnergy*100)+'%';
+  document.getElementById('score-panel').textContent = '✨ '+GS.score;
+  document.getElementById('coins-panel').textContent = '🪙 '+GS.coins;
+
+  const puDiv = document.getElementById('powerup-display');
+  puDiv.innerHTML = '';
+  GS.powerups.forEach(pu => {
+    const icons = { speed:'⚡', jump:'🦘', shield:'🛡️' };
+    const d = document.createElement('div');
+    d.className = 'pu-badge';
+    d.innerHTML = (icons[pu.type]||'?')+' '+pu.name+' '+'<span style="color:#f1c40f">'+Math.ceil(pu.timer)+'s</span>';
+    puDiv.appendChild(d);
+  });
+}
+
+function updateJumpUI() {
+  document.getElementById('jd1').classList.toggle('active', GS.jumpsLeft >= 1);
+  document.getElementById('jd2').classList.toggle('active', GS.jumpsLeft >= 2);
+}
+
+function updateMinimap() {
+  const mc = document.getElementById('mmc');
+  const ctx = mc.getContext('2d');
+  ctx.clearRect(0,0,100,100);
+  ctx.fillStyle = 'rgba(0,0,0,0.5)';
+  ctx.fillRect(0,0,100,100);
+  const scale = 2.5;
+  const ox = 50 - catGroup.position.x * scale;
+  const oz = 50 - catGroup.position.z * scale;
+  GS.platforms.slice(1).forEach(p => {
+    ctx.fillStyle = '#446644';
+    ctx.fillRect(p.mesh.position.x*scale+ox-4, p.mesh.position.z*scale+oz-4, 8, 8);
+  });
+  GS.enemies.forEach(en => {
+    if (!en.alive) return;
+    ctx.fillStyle = '#ff4444';
+    ctx.beginPath();
+    ctx.arc(en.mesh.position.x*scale+ox, en.mesh.position.z*scale+oz, 3, 0, Math.PI*2);
+    ctx.fill();
+  });
+  GS.collectibles.forEach(c => {
+    if (c.collected) return;
+    ctx.fillStyle = '#ffff00';
+    ctx.beginPath();
+    ctx.arc(c.mesh.position.x*scale+ox, c.mesh.position.z*scale+oz, 2, 0, Math.PI*2);
+    ctx.fill();
+  });
+  ctx.fillStyle = '#00ffcc';
+  ctx.beginPath();
+  ctx.arc(50, 50, 4, 0, Math.PI*2);
+  ctx.fill();
+}
+
+const GRAVITY = -28;
+
+function update(dt) {
+  if (!GS.running) return;
+
+  const speed = GS.crouching ? 3 : GS.sprinting ? 11 : 6;
+  const moveDir = new THREE.Vector3();
+
+  if (keys['KeyW']||keys['ArrowUp']) moveDir.z -= 1;
+  if (keys['KeyS']||keys['ArrowDown']) moveDir.z += 1;
+  if (keys['KeyA']||keys['ArrowLeft']) moveDir.x -= 1;
+  if (keys['KeyD']||keys['ArrowRight']) moveDir.x += 1;
+
+  GS.crouching = keys['ControlLeft']||keys['ControlRight'];
+  GS.sprinting = keys['ShiftLeft']||keys['ShiftRight'];
+
+  if (moveDir.lengthSq() > 0) {
+    moveDir.normalize();
+    const worldDir = moveDir.clone().applyAxisAngle(new THREE.Vector3(0,1,0), camYaw);
+    velocity.x = worldDir.x * speed;
+    velocity.z = worldDir.z * speed;
+    catGroup.rotation.y = Math.atan2(worldDir.x, worldDir.z);
+    if (GS.sprinting && GS.onGround) {
+      GS.energy = Math.max(0, GS.energy - dt * 15);
+    }
+  } else {
+    velocity.x *= 0.75;
+    velocity.z *= 0.75;
+  }
+
+  if (!GS.crouching && GS.onGround) {
+    GS.energy = Math.min(GS.maxEnergy, GS.energy + dt * 20);
+  }
+
+  if (GS.dashCooldown > 0) GS.dashCooldown -= dt;
+  if (GS.dashTimer > 0) { GS.dashTimer -= dt; }
+  if (GS.attackTimer > 0) { GS.attackTimer -= dt; if(GS.attackTimer<=0) GS.attacking=false; }
+
+  velocity.y += GRAVITY * dt;
+
+  const appliedPowerups = { speed: 1, jump: 1, shield: false };
+  GS.powerups = GS.powerups.filter(p => { p.timer -= dt; return p.timer > 0; });
+  GS.powerups.forEach(p => {
+    if (p.type === 'speed') appliedPowerups.speed = 2;
+    if (p.type === 'jump') appliedPowerups.jump = 1.5;
+    if (p.type === 'shield') appliedPowerups.shield = true;
+  });
+
+  catGroup.position.x += velocity.x * dt * appliedPowerups.speed;
+  catGroup.position.y += velocity.y * dt;
+  catGroup.position.z += velocity.z * dt * appliedPowerups.speed;
+
+  GS.onGround = false;
+  const catBox = new THREE.Box3(
+    catGroup.position.clone().add(new THREE.Vector3(-0.3, -0.05, -0.3)),
+    catGroup.position.clone().add(new THREE.Vector3(0.3, 1.1, 0.3))
+  );
+
+  GS.platforms.forEach((p, pi) => {
+    if (p.moving) {
+      const t2 = clock.elapsedTime;
+      const offset = Math.sin(t2 * p.moveSpeed + p.moveOffset) * p.moveRange;
+      p.mesh.position.x = (pi%2===0 ? 1:-1) * (Math.abs(offset)+Math.abs(p.mesh.position.x-offset)/5) + offset*0.5;
+      p.mesh.position.x = p.startPos ? p.startPos.x + offset : p.mesh.position.x;
+      p.box = new THREE.Box3().setFromObject(p.mesh);
+    }
+    if (catBox.intersectsBox(p.box)) {
+      const pTop = p.box.max.y;
+      const pBot = p.box.min.y;
+      const catBot = catGroup.position.y - 0.05;
+      const catTop = catGroup.position.y + 1.1;
+      if (velocity.y <= 0 && catBot < pTop && catBot > pTop - 0.8) {
+        catGroup.position.y = pTop + 0.05;
+        velocity.y = 0;
+        if (!GS.onGround) {
+          GS.onGround = true;
+          GS.jumpsLeft = 2;
+          updateJumpUI();
+        }
+        GS.onGround = true;
+      } else if (velocity.y > 0 && catTop > pBot && catTop < pBot + 0.5) {
+        velocity.y = -1;
+        catGroup.position.y = pBot - 1.1;
+      }
+    }
+  });
+
+  if (catGroup.position.y < -8) {
+    takeDamage(20);
+    catGroup.position.copy(GS.lastCheckpoint);
+    velocity.set(0,2,0);
+  }
+
+  GS.collectibles.forEach(c => {
+    if (c.collected) return;
+    const dist = catGroup.position.distanceTo(c.mesh.position);
+    if (dist < 1.2) {
+      c.collected = true;
+      scene.remove(c.mesh);
+      if (c.type === 'coin') { GS.coins += c.value; GS.score += c.value; }
+      else if (c.type === 'fish') { GS.coins += c.value; GS.score += c.value; GS.hp = Math.min(GS.maxHp, GS.hp+15); showMsg('🐟 +15 HP', 1); }
+      else if (c.type === 'gem') { GS.coins += c.value; GS.score += c.value; showMsg('💎 +'+c.value, 1); }
+      else if (c.type === 'powerup') {
+        const names = { speed:'Velocidad', jump:'Super Salto', shield:'Escudo' };
+        GS.powerups.push({ type: c.ptype, name: names[c.ptype]||'?', timer: 8 });
+        showMsg('✨ Power-up: '+names[c.ptype], 1.5);
+      }
+      spawnParticles(c.mesh.position.clone(), 0xffff00, 8);
+    }
+    if (!c.collected) {
+      c.mesh.rotation.y += dt * 2;
+      c.mesh.position.y += Math.sin(clock.elapsedTime * 3 + c.mesh.position.x) * 0.005;
+    }
+  });
+
+  GS.enemies.forEach(en => {
+    if (!en.alive) return;
+    en.mesh.rotation.y += dt;
+    const toDist = catGroup.position.distanceTo(en.mesh.position);
+    if (toDist < 12) {
+      const toPlayer = catGroup.position.clone().sub(en.mesh.position).normalize();
+      en.mesh.position.addScaledVector(toPlayer, en.speed * dt);
+      en.attackTimer -= dt;
+      if (toDist < 1.5 && en.attackTimer <= 0) {
+        en.attackTimer = 1.5;
+        takeDamage(10 + GS.world * 3);
+      }
+    } else {
+      en.mesh.position.addScaledVector(en.dir, en.speed * 0.5 * dt);
+      if (Math.random() < 0.01) en.dir.set((Math.random()-0.5)*2,0,(Math.random()-0.5)*2).normalize();
+    }
+  });
+
+  GS.checkpoints.forEach(cp => {
+    if (cp.triggered) return;
+    if (catGroup.position.distanceTo(cp.pos) < 2) {
+      cp.triggered = true;
+      GS.lastCheckpoint = cp.pos.clone().add(new THREE.Vector3(0,0.5,0));
+      cp.mesh.material.color.setHex(0xffff00);
+      cp.mesh.material.emissive.setHex(0xffff00);
+      showMsg('📍 Checkpoint guardado!', 1.5);
+    }
+  });
+
+  if (GS.goal && catGroup.position.distanceTo(GS.goal.position) < 2.5) {
+    nextWorld();
+  }
+
+  if (GS.goal) GS.goal.rotation.y += dt;
+
+  GS.particles = GS.particles.filter(p => {
+    p.vel.y += GRAVITY * dt * 0.3;
+    p.mesh.position.addScaledVector(p.vel, dt);
+    p.life -= dt;
+    p.mesh.material.opacity = p.life;
+    if (p.life <= 0) { scene.remove(p.mesh); return false; }
+    return true;
+  });
+
+  const tailWag = Math.sin(clock.elapsedTime * (GS.onGround ? 3 : 6)) * 0.4;
+  if (catMesh) catMesh.rotation.z = tailWag;
+  if (catEar1) { catEar1.rotation.z = tailWag * 0.3; catEar2.rotation.z = -tailWag * 0.3; }
+
+  const camOffset = new THREE.Vector3(0, 4, 9);
+  camOffset.applyAxisAngle(new THREE.Vector3(0,1,0), camYaw);
+  camOffset.y = Math.sin(camPitch) * 9 + 3;
+  const targetCamPos = catGroup.position.clone().add(camOffset);
+  camera.position.lerp(targetCamPos, 0.12);
+  camera.lookAt(catGroup.position.clone().add(new THREE.Vector3(0,1,0)));
+
+  if (GS.onGround && (keys['KeyW']||keys['KeyS']||keys['KeyA']||keys['KeyD'])) {
+    camera.position.y += Math.sin(clock.elapsedTime * 12) * 0.04;
+  }
+
+  updateHUD();
+  updateMinimap();
+}
+
+function takeDamage(amount) {
+  const shielded = GS.powerups.some(p => p.type === 'shield');
+  if (shielded) { showMsg('🛡️ ¡Escudo!', 0.8); return; }
+  GS.hp = Math.max(0, GS.hp - amount);
+  const flash = document.getElementById('dmg-flash');
+  flash.style.opacity = '1';
+  setTimeout(() => flash.style.opacity = '0', 200);
+  if (GS.hp <= 0) gameOver();
+}
+
+function gameOver() {
+  GS.running = false;
+  const ov = document.getElementById('screen-overlay');
+  ov.innerHTML = `
+    <div class="world-badge" style="background:#7f1919;color:#ffaaaa">💀 GAME OVER</div>
+    <h1 style="color:#e74c3c">¡El Gatito Cayó!</h1>
+    <p>Puntuación: <strong style="color:#f1c40f">${GS.score}</strong> &nbsp;|&nbsp; Monedas: <strong style="color:#f39c12">${GS.coins}</strong></p>
+    <button onclick="restartGame()">↺ Reintentar</button>
+    <button class="sec" onclick="location.reload()">⟵ Menú</button>
+  `;
+  ov.style.display = 'flex';
+}
+
+function nextWorld() {
+  GS.world = Math.min(4, GS.world + 1);
+  if (GS.world === 5) {
+    winGame(); return;
+  }
+  GS.score += 500;
+  GS.lastCheckpoint = new THREE.Vector3(0,2,0);
+  buildWorld(GS.world);
+  showMsg('🌍 ¡Nuevo Mundo! '+GS.worldNames[GS.world], 2);
+}
+
+function winGame() {
+  GS.running = false;
+  const ov = document.getElementById('screen-overlay');
+  ov.innerHTML = `
+    <div class="world-badge" style="background:#1a3a00;color:#a8e063">🏆 VICTORIA</div>
+    <h1 style="color:#f1c40f">¡GATITO CAMPEÓN!</h1>
+    <p>¡Completaste todos los mundos! Puntuación final: <strong style="color:#f1c40f">${GS.score}</strong></p>
+    <button onclick="restartGame()">▶ Jugar de nuevo</button>
+  `;
+  ov.style.display = 'flex';
+}
+
+function startGame() {
+  document.getElementById('screen-overlay').style.display = 'none';
+  GS.running = true;
+  GS.hp = 100; GS.energy = 100; GS.coins = 0; GS.score = 0;
+  GS.world = 0; GS.lastCheckpoint = new THREE.Vector3(0,2,0);
+  GS.powerups = [];
+  buildWorld(0);
+  showMsg('🌿 ¡Bienvenido al Bosque Encantado!', 2.5);
+}
+
+function restartGame() {
+  document.getElementById('screen-overlay').style.display = 'none';
+  GS.running = true;
+  GS.hp = 100; GS.energy = 100; GS.coins = 0; GS.score = 0;
+  GS.world = 0; GS.lastCheckpoint = new THREE.Vector3(0,2,0);
+  GS.powerups = [];
+  buildWorld(0);
+}
+
+function showCustomize() {
+  const ov = document.getElementById('screen-overlay');
+  let btns = SKINS.map((s,i) =>
+    `<button class="sec" onclick="selectSkin(${i})" style="background:${i===GS.skinIdx?'#555':'#2c3e50'};margin:4px">
+      <span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#${s.color.toString(16).padStart(6,'0')};vertical-align:middle;margin-right:6px"></span>
+      ${s.name}
+    </button>`
+  ).join('');
+  ov.innerHTML = `
+    <div class="world-badge" style="background:#2d1b4a;color:#c9a0ff">🎨 Personalizar</div>
+    <h1 style="font-size:32px">Elige tu Gatito</h1>
+    <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:16px 0">${btns}</div>
+    <button onclick="startGame()" style="margin-top:16px">✅ Confirmar y Jugar</button>
+  `;
+}
+
+function selectSkin(idx) {
+  GS.skinIdx = idx;
+  GS.catColor = SKINS[idx].color;
+  showCustomize();
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  update(dt);
+  renderer.render(scene, camera);
+}
+
+window.addEventListener('resize', () => {
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+});
+
+animate();
+</script>
+</body>
+</html>
